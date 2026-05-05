@@ -1,0 +1,235 @@
+# Schema Configuration for Temple Cases Pipeline
+
+# Document Structure
+document:
+  content_types:
+    - paragraph_based
+    - table_based
+    - mixed
+  
+  supported_formats:
+    - .docx
+  
+  encoding: utf-8
+
+# Field Definitions and Validation Rules
+fields:
+  serial_number:
+    type: integer
+    required: true
+    description: "Sequential temple case number (e.g., 1, 2, 3...)"
+  
+  temple_name:
+    type: string
+    required: true
+    max_length: 500
+    description: "Official temple name"
+  
+  history:
+    type: text
+    required: false
+    description: "Historical background of the temple"
+  
+  case_number:
+    type: string
+    required: true
+    pattern: '^(WP\(C\)|DBP|OP\(C\)|SLP)\s*\.?\s*No\.?\s*\d+/\d{4}$'
+    description: "Court case number (e.g., WP(C) 10614/2019)"
+  
+  status:
+    type: enum
+    required: true
+    values:
+      - PENDING
+      - DISPOSED
+      - ONGOING
+      - UNKNOWN
+    description: "Current status of the case"
+  
+  bench_type:
+    type: enum
+    required: true
+    values:
+      - SINGLE
+      - DIVISION
+      - UNKNOWN
+    description: "Type of court bench"
+  
+  coram:
+    type: string
+    required: false
+    description: "Judge names (comma-separated)"
+  
+  court:
+    type: string
+    required: true
+    default: "THE HIGH COURT OF KERALA"
+    description: "Court name"
+  
+  description:
+    type: text
+    required: false
+    description: "Case description and relief sought"
+  
+  property_extent:
+    type: string
+    required: false
+    pattern: '^\d+(\.\d+)?\s*(Acres?|Cents?|Hectors?)?'
+    description: "Land extent (e.g., 1.98 acres, 22 Cents)"
+  
+  survey_numbers:
+    type: string
+    required: false
+    description: "Survey numbers (comma-separated)"
+  
+  village:
+    type: string
+    required: false
+    description: "Village name"
+  
+  district:
+    type: string
+    required: false
+    description: "District name"
+
+# Export Configuration
+export:
+  google_sheets:
+    enabled: true
+    sheet_name: "Temple Cases - Kerala High Court"
+    freeze_header: true
+    auto_resize_columns: true
+  
+  local_csv:
+    enabled: true
+    encoding: utf-8-sig
+    delimiter: ","
+  
+  local_excel:
+    enabled: true
+    freeze_panes: "A2"
+    auto_filter: true
+
+# Column Mapping (for export)
+columns:
+  - name: "Serial No"
+    field: serial_number
+    width: 10
+  
+  - name: "Temple Name"
+    field: temple_name
+    width: 40
+  
+  - name: "History"
+    field: history
+    width: 60
+  
+  - name: "Case Number"
+    field: case_number
+    width: 25
+  
+  - name: "Status"
+    field: status
+    width: 15
+  
+  - name: "Bench Type"
+    field: bench_type
+    width: 15
+  
+  - name: "Coram (Judges)"
+    field: coram
+    width: 50
+  
+  - name: "Court"
+    field: court
+    width: 35
+  
+  - name: "Description"
+    field: description
+    width: 80
+  
+  - name: "Property Extent"
+    field: property_extent
+    width: 20
+  
+  - name: "Survey Numbers"
+    field: survey_numbers
+    width: 30
+  
+  - name: "Village"
+    field: village
+    width: 25
+  
+  - name: "District"
+    field: district
+    width: 20
+
+# Parsing Rules
+parsing:
+  temple_record_pattern: '^\d+\.\s*[A-Z\s]+'
+  case_number_pattern: '(WP\(C\)|DBP|OP\(C\)|SLP)\s*\.?\s*No\.?\s*\d+/\d{4}'
+  
+  section_markers:
+    history: "History"
+    cases: "CASES"
+    case: "CASE"
+  
+  field_markers:
+    bench: "BENCH"
+    coram: "CORAM"
+    court: "COURT"
+    status_disposed: "DISPOSED"
+    status_pending: "PENDING"
+    status_ongoing: "ONGOING"
+
+# Validation Rules
+validation:
+  confidence_thresholds:
+    high: 1.0
+    medium: 0.7
+    low: 0.0
+  
+  required_fields_for_approval:
+    - serial_number
+    - temple_name
+    - case_number
+    - status
+    - bench_type
+  
+  auto_approve_threshold: 0.7
+
+# Logging Configuration
+logging:
+  structured: true
+  format: json
+  level: INFO
+  
+  fields:
+    - timestamp
+    - level
+    - stage
+    - trace_id
+    - doc_hash
+    - message
+    - error
+  
+  stages:
+    - ingestion
+    - parsing
+    - transformation
+    - validation
+    - export
+
+# Error Handling
+error_handling:
+  max_retries: 3
+  retry_delay_seconds: 2
+  
+  failed_folder: "data/failed"
+  processed_folder: "data/processed"
+  
+  alert_on:
+    - corrupt_file
+    - parsing_failure
+    - validation_failure
+    - export_failure
