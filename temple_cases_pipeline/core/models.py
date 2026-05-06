@@ -159,3 +159,84 @@ class ProcessingMetadata(BaseModel):
     error_message: Optional[str] = None
 
     model_config = {"frozen": False}
+
+
+# ============================================================================
+# PARSING LAYER MODELS (Part 2)
+# ============================================================================
+
+
+class ParsedCase(BaseModel):
+    """
+    Parsed case record from the Parsing Layer.
+    Represents a single case with extracted fields before transformation.
+    """
+
+    case_number: str = Field(..., description="Court case number")
+    status: str = Field(..., description="Case status (PENDING/DISPOSED/UNKNOWN)")
+    bench: str = Field(..., description="Bench type (SINGLE/DIVISION/UNKNOWN)")
+    coram: Optional[str] = Field(None, description="Raw judge names")
+    court: str = Field(
+        default="THE HIGH COURT OF KERALA", description="Court name"
+    )
+    description: Optional[str] = Field(None, description="Case description")
+    petitioner: Optional[str] = Field(None, description="Petitioner information")
+    confidence: float = Field(
+        default=1.0, ge=0.0, le=1.0, description="Extraction confidence"
+    )
+    source: ExtractionSource = Field(
+        default=ExtractionSource.RULE_BASED, description="Extraction source"
+    )
+
+    # Optional property details
+    property_extent: Optional[str] = Field(None, description="Property extent")
+    survey_numbers: Optional[str] = Field(None, description="Survey numbers")
+    village: Optional[str] = Field(None, description="Village name")
+    district: Optional[str] = Field(None, description="District name")
+
+    model_config = {"frozen": False, "use_enum_values": True}
+
+
+class TempleRecord(BaseModel):
+    """
+    Temple record with history and associated cases.
+    Output from the Parsing Layer.
+    """
+
+    serial: int = Field(..., description="Temple serial number")
+    temple_name: str = Field(..., description="Temple name")
+    history: Optional[str] = Field(None, description="Temple history")
+    cases: List[ParsedCase] = Field(
+        default_factory=list, description="List of associated cases"
+    )
+
+    model_config = {"frozen": False}
+
+
+class RawRecordList(BaseModel):
+    """
+    Complete list of raw records from parsing.
+    This is the output of the Parsing Layer (Part 2).
+    """
+
+    records: List[TempleRecord] = Field(
+        default_factory=list, description="List of temple records"
+    )
+    source_doc_hash: str = Field(..., description="Source document hash")
+    trace_id: str = Field(..., description="Trace ID for this parsing run")
+    parsed_at: datetime = Field(
+        default_factory=datetime.utcnow, description="Parsing timestamp"
+    )
+    metadata: Dict[str, Any] = Field(
+        default_factory=dict, description="Parsing metadata"
+    )
+
+    model_config = {"frozen": False}
+
+    def total_cases(self) -> int:
+        """Get total number of cases across all temples."""
+        return sum(len(record.cases) for record in self.records)
+
+    def total_temples(self) -> int:
+        """Get total number of temple records."""
+        return len(self.records)
