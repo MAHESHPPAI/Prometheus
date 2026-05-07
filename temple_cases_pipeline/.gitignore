@@ -52,11 +52,33 @@ data/failed/*
 data/processed/*
 data/*.db
 data/*.db-journal
+data/*.json
 
 # Keep directory structure
 !data/input/.gitkeep
 !data/failed/.gitkeep
 !data/processed/.gitkeep
+
+# Data cleaning scripts and outputs
+clean_parsed_data.py
+verify_cleaning.py
+view_cleaned_sample.py
+before_after_comparison.py
+DATA_CLEANING_*.md
+CLEANING_SUMMARY.md
+QUICK_START.md
+
+# Parsing and inspection scripts
+demo_parsing.py
+inspect_parsing.py
+quick_parse_check.py
+llm_direct_parser.py
+export_parsed_data.py
+
+# Database and data viewing scripts
+view_database.py
+view_extracted_data.py
+view_parsed_json.py
 
 # Environment
 .env
